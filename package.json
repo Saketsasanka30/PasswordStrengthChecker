@@ -1,0 +1,16 @@
+{
+  "name": "cyber-password-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cyber Password Analyzer",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"console.log('Static site build complete')\"",
+    "lint": "node --check server.js && node --check script.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

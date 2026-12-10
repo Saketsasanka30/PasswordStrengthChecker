@@ -1,0 +1,5 @@
+{
+  "name": "Cyber Password Analyzer",
+  "description": "Analyze password strength, estimate crack time, check against common breached passwords, and generate strong passwords.",
+  "requestFramePermissions": []
+}
