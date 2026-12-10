@@ -4,38 +4,256 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cyber Password Analyzer</title>
+  <meta name="description" content="Analyze password strength, estimate crack time, check against common breached passwords, and generate strong passwords.">
+  <meta property="og:title" content="Cyber Password Analyzer">
+  <meta property="og:description" content="Analyze password strength, estimate crack time, check against common breached passwords, and generate strong passwords.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="matrix-bg"></canvas>
-  
-  <div class="container">
-    <h1>🛡 Cyber Password Analyzer</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">Cyber Password Analyzer</a>
 
-    <div class="input-box">
-      <input type="password" id="password" placeholder="Enter your password...">
-      <span id="togglePassword">👁</span>
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="#analyzer" class="nav-link">Analyzer</a>
+        <a href="#generator" class="nav-link">Generator</a>
+        <a href="#activity" class="nav-link">Activity Log</a>
+        <a href="#guide" class="nav-link">Security Guide</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="headerGenerateBtn" class="btn btn-primary">Generate Password</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="workspace">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title" class="page-title">Test password resilience in real time</h1>
+      <p class="page-subtitle">
+        Check complexity, estimated crack time, and known breach matches. All analysis runs locally in your browser—nothing is stored or transmitted.
+      </p>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- Primary Analyzer Column -->
+      <section id="analyzer" class="surface analyzer-panel" aria-labelledby="analyzer-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="analyzer-heading" class="panel-title">Password Analyzer</h2>
+            <p class="panel-description">Enter a password below or generate one to inspect its security profile.</p>
+          </div>
+          <div class="meta-line" aria-live="polite">
+            <span id="charCount">0 characters</span>
+            <span aria-hidden="true">·</span>
+            <span id="entropyBits">0 bits entropy</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="password" class="field-label">Password to evaluate</label>
+          <div class="input-wrapper">
+            <input
+              type="password"
+              id="password"
+              class="password-input"
+              placeholder="Type or paste a password..."
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="strengthSummary"
+            >
+            <div class="input-controls">
+              <button
+                type="button"
+                id="clearBtn"
+                class="icon-btn"
+                aria-label="Clear password"
+                title="Clear password"
+                hidden
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="togglePassword"
+                class="icon-btn"
+                aria-label="Show password"
+                aria-pressed="false"
+                title="Show password"
+              >
+                <svg id="eyeOpenIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="eyeClosedIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="strengthSummary" class="strength-block" aria-live="polite">
+          <div class="strength-header">
+            <span id="strengthLabel" class="strength-verdict state-idle">Awaiting input</span>
+            <span id="crackTime" class="crack-time">Estimated crack time: --</span>
+          </div>
+          <div id="strengthBar" class="strength-segments" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-label="Password strength">
+            <span class="segment" data-segment="1"></span>
+            <span class="segment" data-segment="2"></span>
+            <span class="segment" data-segment="3"></span>
+            <span class="segment" data-segment="4"></span>
+          </div>
+        </div>
+
+        <div id="breachAlert" class="alert-banner" role="alert" hidden>
+          <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <div>
+            <p class="alert-title">Found in known password breaches</p>
+            <p class="alert-copy">This password is on a common leaked password list and can be guessed immediately by automated tools. Choose a unique password instead.</p>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="checklist-section">
+          <h3 class="section-subtitle">Requirements checklist</h3>
+          <ul id="requirements" class="requirements-list">
+            <li id="lengthReq" class="req-item">
+              <span class="req-indicator" aria-hidden="true"></span>
+              <span>At least 8 characters</span>
+            </li>
+            <li id="upperReq" class="req-item">
+              <span class="req-indicator" aria-hidden="true"></span>
+              <span>At least 1 uppercase letter (A–Z)</span>
+            </li>
+            <li id="numReq" class="req-item">
+              <span class="req-indicator" aria-hidden="true"></span>
+              <span>At least 1 number (0–9)</span>
+            </li>
+            <li id="specialReq" class="req-item">
+              <span class="req-indicator" aria-hidden="true"></span>
+              <span>At least 1 special character (!@#$...)</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="copyBtn" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnText">Copy Password</span>
+          </button>
+          <button type="button" id="suggestBtn" class="btn btn-primary">
+            Generate Strong Password
+          </button>
+        </div>
+
+        <p id="inlineNotice" class="inline-notice" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Secondary Column: Generator Options & Session Log -->
+      <aside class="side-column">
+        <section id="generator" class="surface generator-panel" aria-labelledby="generator-heading">
+          <div class="panel-header-compact">
+            <h2 id="generator-heading" class="panel-title">Generator Settings</h2>
+            <span id="lengthValue" class="length-readout">16 chars</span>
+          </div>
+
+          <div class="slider-group">
+            <label for="lengthSlider" class="sr-only">Password length</label>
+            <input type="range" id="lengthSlider" min="8" max="32" value="16" class="range-input">
+            <div class="slider-scale" aria-hidden="true">
+              <span>8</span>
+              <span>16</span>
+              <span>24</span>
+              <span>32</span>
+            </div>
+          </div>
+
+          <div class="options-grid">
+            <label class="checkbox-label">
+              <input type="checkbox" id="optUpper" checked>
+              <span>Uppercase (A–Z)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="optLower" checked>
+              <span>Lowercase (a–z)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="optNumbers" checked>
+              <span>Numbers (0–9)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="optSymbols" checked>
+              <span>Symbols (!@#$...)</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="activity" class="surface log-panel" aria-labelledby="activity-heading">
+          <div class="panel-header-compact">
+            <h2 id="activity-heading" class="panel-title">Session Activity</h2>
+            <button type="button" id="clearLogBtn" class="text-btn">Clear log</button>
+          </div>
+          <div id="console" class="log-feed" aria-live="polite">
+            <div class="log-entry">
+              <span class="log-time">--:--:--</span>
+              <span class="log-text">Analyzer ready. Waiting for input.</span>
+            </div>
+          </div>
+        </section>
+      </aside>
     </div>
 
-    <div id="strengthBar"><span id="strengthLabel">Awaiting input...</span></div>
-    <p id="crackTime">⌛ Crack Time: --</p>
+    <!-- Educational Guide Section -->
+    <section id="guide" class="guide-section" aria-labelledby="guide-heading">
+      <div class="guide-header">
+        <h2 id="guide-heading" class="guide-title">What makes a password hard to crack</h2>
+      </div>
+      <div class="guide-columns">
+        <article class="guide-item">
+          <h3 class="guide-item-title">01. Length multiplies safety</h3>
+          <p class="guide-item-copy">
+            Every extra character multiplies the number of combinations an attacker must try. Moving from 8 to 16 random characters adds trillions of years to brute-force attempts.
+          </p>
+        </article>
+        <article class="guide-item">
+          <h3 class="guide-item-title">02. Avoid breached patterns</h3>
+          <p class="guide-item-copy">
+            Common passwords like "password" or "123456" are tested first in automated credential-stuffing attacks, regardless of minor symbol swaps.
+          </p>
+        </article>
+        <article class="guide-item">
+          <h3 class="guide-item-title">03. Local-only evaluation</h3>
+          <p class="guide-item-copy">
+            Strength checks, breach comparisons, and random generation run directly inside your browser using the Web Crypto API, with zero server calls.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
 
-    <div id="console">
-      <p class="log">> System ready. Awaiting input...</p>
+  <footer class="footer">
+    <div class="footer-inner">
+      <p class="footer-note">Cyber Password Analyzer · Local client-side security check</p>
+      <a href="#top" class="footer-link">Back to top</a>
     </div>
+  </footer>
 
-    <h3>Requirements Checklist</h3>
-    <ul id="requirements">
-      <li id="lengthReq">❌ At least 8 characters</li>
-      <li id="upperReq">❌ At least 1 uppercase</li>
-      <li id="numReq">❌ At least 1 number</li>
-      <li id="specialReq">❌ At least 1 special character</li>
-    </ul>
-
-    <button id="copyBtn">📋 Copy Password</button>
-    <button id="suggestBtn">⚡ Generate Strong Password</button>
-  </div>
-  
   <script src="script.js"></script>
 </body>
 </html>
